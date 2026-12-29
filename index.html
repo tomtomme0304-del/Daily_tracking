@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>30秒生活狀態校準 | Local-First</title>
+  <title>30秒生活狀態校準 | 貓系 Local-First</title>
   <style>
     :root {
       --bg: #0f1115;
@@ -14,6 +14,7 @@
       --text: #f3f4f6;
       --muted: #9ca3af;
       --accent: #3b82f6;
+      --cat: #f97316;
       --low: #ef4444;
       --mid: #f59e0b;
       --high: #10b981;
@@ -44,7 +45,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     h1 {
@@ -67,7 +68,22 @@
     .subtitle {
       font-size: 0.85rem;
       color: var(--muted);
-      margin: 0 0 16px 0;
+      margin: 0 0 14px 0;
+      line-height: 1.45;
+    }
+
+    .cat-preview {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.14), rgba(24, 27, 33, 0.95));
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .cat-preview strong {
+      color: #fdba74;
     }
 
     .date-bar {
@@ -78,7 +94,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 8px 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .date-btn {
@@ -109,7 +125,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .stat-box {
@@ -166,7 +182,7 @@
       color: var(--muted);
       padding: 10px 6px;
       border-radius: 10px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 500;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -197,7 +213,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      margin-top: 20px;
+      margin-top: 18px;
     }
 
     .action-btn {
@@ -205,7 +221,7 @@
       padding: 14px;
       border-radius: 12px;
       border: none;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: 600;
       cursor: pointer;
       transition: opacity 0.15s ease;
@@ -213,6 +229,11 @@
 
     .action-btn:active {
       opacity: 0.8;
+    }
+
+    .btn-cat {
+      background: var(--cat);
+      color: #111317;
     }
 
     .btn-primary {
@@ -262,9 +283,13 @@
   <div class="app">
     <header>
       <h1>30秒生活狀態校準</h1>
-      <span class="badge">零收集 · 離線版</span>
+      <span class="badge">零收集 · 貓系離線</span>
     </header>
-    <p class="subtitle">唔寫長篇日記，純粹每日撳 5 下，月底丟畀 AI 睇規律。</p>
+    <p class="subtitle">唔寫長篇日記，合法耍廢都算數。撳 5 下，一鍵生今日貓圖或月底體檢。</p>
+
+    <div class="cat-preview" id="catPreview">
+      <strong>🐱 今日貓主子：</strong>揀完指標，會自動幫你配對吐槽／督促生圖 Prompt。
+    </div>
 
     <div class="date-bar">
       <button class="date-btn" id="prevDay" aria-label="上一日">◀</button>
@@ -290,12 +315,13 @@
     <div id="metricsContainer"></div>
 
     <div class="actions">
-      <button class="action-btn btn-primary" id="copyPromptBtn">✨ 一鍵複製本月 AI 分析 Prompt</button>
+      <button class="action-btn btn-cat" id="copyCatPromptBtn">🐱 一鍵複製「今日貓圖 Prompt」</button>
+      <button class="action-btn btn-primary" id="copyPromptBtn">✨ 一鍵複製「本月 AI 分析 + 貓圖 Prompt」</button>
       <button class="action-btn btn-secondary" id="exportCsvBtn">📥 匯出本月 CSV 數據</button>
     </div>
 
     <div class="footer-note">
-      所有數據只儲存喺你部手機嘅瀏覽器（localStorage），開發者完全睇唔到。<br />
+      所有數據只存喺你部手機嘅瀏覽器（localStorage），零收集、零上傳。<br />
       提示：Safari / Chrome 撳「加到主畫面」就可以當 App 用。
     </div>
   </div>
@@ -306,40 +332,16 @@
     const STORAGE_KEY = 'daily_calibration_v1';
 
     const METRICS = [
-      {
-        key: 'focus',
-        title: '1. 專注力',
-        hint: '主線任務專注度',
-        options: ['散漫', '普通', '心流']
-      },
-      {
-        key: 'energy',
-        title: '2. 電量',
-        hint: '整體精神盈虧',
-        options: ['虧空', '持平', '充飽']
-      },
-      {
-        key: 'time',
-        title: '3. 時間佔有',
-        hint: '對時間嘅自主權',
-        options: ['被綁架', '勉強平衡', '自主']
-      },
-      {
-        key: 'exercise',
-        title: '4. 運動量',
-        hint: '今日有冇郁動',
-        options: ['冇郁', '輕量', '達標']
-      },
-      {
-        key: 'state',
-        title: '5. 每日狀態',
-        hint: '整體主導感覺',
-        options: ['低谷', '正常', '高峰']
-      }
+      { key: 'focus', title: '1. 專注力', hint: '主線任務專注度', options: ['散漫', '普通', '心流'] },
+      { key: 'energy', title: '2. 電量', hint: '整體精神盈虧', options: ['虧空', '持平', '充飽'] },
+      { key: 'time', title: '3. 時間佔有', hint: '對時間嘅自主權', options: ['被綁架', '勉強平衡', '自主'] },
+      { key: 'exercise', title: '4. 運動量', hint: '今日有冇郁動', options: ['冇郁', '輕量', '達標'] },
+      { key: 'state', title: '5. 今日姿態', hint: '耍廢／正常／溫度', options: ['耍廢', '正常', '溫度滿載'] }
     ];
 
     const datePicker = document.getElementById('datePicker');
     const metricsContainer = document.getElementById('metricsContainer');
+    const catPreview = document.getElementById('catPreview');
     const toast = document.getElementById('toast');
 
     function getLocalDateStr(d = new Date()) {
@@ -364,14 +366,67 @@
       toast.textContent = msg;
       toast.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1900);
+    }
+
+    function getCatMode(rec) {
+      if (!rec || typeof rec.focus !== 'number') {
+        return {
+          tag: '待命貓',
+          line: '未撳齊 5 個制，貓主子暫時唔理你。',
+          scene: 'a cool minimalist cat sitting on a desk looking unimpressed',
+          caption: '今日未打卡，貓都懶得睇你。'
+        };
+      }
+      if (rec.focus === 0) {
+        return {
+          tag: '拆穿貓',
+          line: '「你係咪專心唔到？定係又開咗第 12 個分頁？」',
+          scene: 'a deadpan ginger cat pawing at an open laptop with 20 tabs, editorial flat illustration, dark slate background',
+          caption: '專注力歸零，貓主子已識穿。'
+        };
+      }
+      if (rec.exercise === 0) {
+        return {
+          tag: '喵叫運動貓',
+          line: '「喵——張凳就快同你融為一體，去郁 15 分鐘先。」',
+          scene: 'an assertive black-and-white cat meowing next to sneakers and a yoga mat, clean modern editorial illustration, dark background',
+          caption: '今日冇郁過，被貓主子勒令起身。'
+        };
+      }
+      if (rec.state === 0) {
+        return {
+          tag: '合法耍廢貓',
+          line: '「今日耍廢有批準，唔准內疚，攤平。」',
+          scene: 'a chubby loafing cat melted on a cozy blanket with warm lamp light, editorial illustration, dark background',
+          caption: '今日合法耍廢，存在證明已蓋章。'
+        };
+      }
+      if (rec.state === 2) {
+        return {
+          tag: '溫度滿載貓',
+          line: '「算你識做，今日有少少溫度，賞你一個罐罐。」',
+          scene: 'a smug happy cat sitting by golden hour sunset light with a warm cup, clean editorial illustration, dark background',
+          caption: '今日有溫度，留個活過嘅證明。'
+        };
+      }
+      return {
+        tag: '冷靜校準貓',
+        line: '「唔差唔突出，照舊行，唔好自己加戲。」',
+        scene: 'a calm grey cat sitting beside a minimalist notebook, clean editorial illustration, dark background',
+        caption: '正常運作中，繼續校準。'
+      };
+    }
+
+    function renderCatPreview() {
+      const rec = loadAllData()[datePicker.value];
+      const mode = getCatMode(rec);
+      catPreview.innerHTML = `<strong>🐱 ${mode.tag}：</strong>${mode.line}`;
     }
 
     function renderMetrics() {
       const currentDate = datePicker.value;
-      const allData = loadAllData();
-      const dayRecord = allData[currentDate] || {};
-
+      const dayRecord = loadAllData()[currentDate] || {};
       metricsContainer.innerHTML = '';
 
       METRICS.forEach(m => {
@@ -391,9 +446,7 @@
           btn.className = 'opt-btn';
           btn.dataset.val = idx;
           btn.textContent = `${idx} · ${label}`;
-          if (dayRecord[m.key] === idx) {
-            btn.classList.add('active');
-          }
+          if (dayRecord[m.key] === idx) btn.classList.add('active');
           btn.addEventListener('click', () => {
             const data = loadAllData();
             if (!data[currentDate]) data[currentDate] = {};
@@ -401,6 +454,7 @@
             saveAllData(data);
             renderMetrics();
             updateStats();
+            renderCatPreview();
             showToast('已自動儲存');
           });
           group.appendChild(btn);
@@ -412,8 +466,7 @@
     }
 
     function calcDayScore(rec) {
-      let sum = 0;
-      let count = 0;
+      let sum = 0, count = 0;
       METRICS.forEach(m => {
         if (typeof rec[m.key] === 'number') {
           sum += rec[m.key];
@@ -421,6 +474,131 @@
         }
       });
       return count === METRICS.length ? sum : null;
+    }
+
+    function getCurrentMonthRecords() {
+      const monthPrefix = datePicker.value.slice(0, 7);
+      const allData = loadAllData();
+      return Object.keys(allData)
+        .filter(date => date.startsWith(monthPrefix))
+        .sort()
+        .map(date => ({ date, ...allData[date] }));
+    }
+
+    function updateStats() {
+      const allData = loadAllData();
+      const todayRec = allData[datePicker.value] || {};
+      const tScore = calcDayScore(todayRec);
+      document.getElementById('todayScore').textContent = tScore !== null ? tScore : '-';
+
+      const monthRecs = getCurrentMonthRecords();
+      document.getElementById('monthDays').textContent = monthRecs.length;
+
+      const fullScores = monthRecs.map(r => calcDayScore(r)).filter(s => s !== null);
+      document.getElementById('monthAvg').textContent = fullScores.length
+        ? (fullScores.reduce((a, b) => a + b, 0) / fullScores.length).toFixed(1)
+        : '-';
+    }
+
+    function buildCsvText(records) {
+      const header = ['date', 'focus', 'energy', 'time', 'exercise', 'state', 'total_score'].join(',');
+      const rows = records.map(r => [
+        r.date,
+        r.focus ?? '',
+        r.energy ?? '',
+        r.time ?? '',
+        r.exercise ?? '',
+        r.state ?? '',
+        calcDayScore(r) ?? ''
+      ].join(','));
+      return [header, ...rows].join('\n');
+    }
+
+    async function copyText(text, successMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg);
+      }
+    }
+
+    document.getElementById('prevDay').addEventListener('click', () => {
+      const d = new Date(datePicker.value);
+      d.setDate(d.getDate() - 1);
+      datePicker.value = getLocalDateStr(d);
+      renderMetrics(); updateStats(); renderCatPreview();
+    });
+
+    document.getElementById('nextDay').addEventListener('click', () => {
+      const d = new Date(datePicker.value);
+      d.setDate(d.getDate() + 1);
+      datePicker.value = getLocalDateStr(d);
+      renderMetrics(); updateStats(); renderCatPreview();
+    });
+
+    datePicker.addEventListener('change', () => {
+      renderMetrics(); updateStats(); renderCatPreview();
+    });
+
+    document.getElementById('copyCatPromptBtn').addEventListener('click', () => {
+      const rec = loadAllData()[datePicker.value] || {};
+      const mode = getCatMode(rec);
+      const prompt = `請幫我生成一張適合發 Threads／IG 限動嘅方形插畫（無多餘文字或只放短句）：
+主角：${mode.scene}
+語氣設定：傲嬌、冷靜、唔講心靈雞湯。
+今日數據：focus=${rec.focus ?? '-'}, energy=${rec.energy ?? '-'}, time=${rec.time ?? '-'}, exercise=${rec.exercise ?? '-'}, state(0=耍廢,1=正常,2=溫度)=${rec.state ?? '-'}。
+建議配文：${mode.caption}`;
+      copyText(prompt, '已複製今日貓圖 Prompt');
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const records = getCurrentMonthRecords();
+      if (!records.length) return showToast('本月未有紀錄');
+      const csv = buildCsvText(records);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `calibration-${datePicker.value.slice(0, 7)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出 CSV');
+    });
+
+    document.getElementById('copyPromptBtn').addEventListener('click', () => {
+      const records = getCurrentMonthRecords();
+      if (!records.length) return showToast('本月未有紀錄');
+      const monthStr = datePicker.value.slice(0, 7);
+      const csv = buildCsvText(records);
+      const prompt = `你是一個冷靜、客觀、唔講心靈雞湯嘅數據復盤分析師。
+以下係我 ${monthStr} 嘅生活狀態打卡 CSV（0–2 分；state：0=耍廢, 1=正常, 2=溫度滿載）：
+1. 規律偵測：邊項起伏最大？exercise／time 同第二日 focus／energy 有冇關聯？
+2. 破功位預警：邊幾日／星期幾最易低分連鎖？
+3. 反直覺發現：區分「合法耍廢（energy高/夠）」同「斷電崩潰（energy=0）」，指出 1 個盲點。
+4. 貓圖指令：寫一段英文生圖 Prompt，畫出代表我今個月狀態嘅貓主子。
+
+\`\`\`csv
+${csv}
+\`\`\``;
+      copyText(prompt, '已複製本月分析 + 貓圖 Prompt');
+    });
+
+    datePicker.value = getLocalDateStr();
+    renderMetrics();
+    updateStats();
+    renderCatPreview();
+  </script>
+</body>
+</html>urn count === METRICS.length ? sum : null;
     }
 
     function getCurrentMonthRecords() {
